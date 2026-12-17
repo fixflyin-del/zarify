@@ -1,7 +1,10 @@
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StoreProvider } from './context/StoreContext';
 import { Layout } from './components/Layout';
+import { ZariflySplashScreen } from './components/ZariflySplashScreen';
+import { OfflineIndicator } from './components/PWAInstallPrompt';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -17,9 +20,53 @@ function StorefrontShell({ children }: { children: React.ReactNode }) {
   return <Layout>{children}</Layout>;
 }
 
+const SPLASH_SESSION_KEY = 'zarifly_splash_seen';
+
+export function triggerSplashReplay() {
+  window.dispatchEvent(new CustomEvent('zarifly:replay-splash'));
+}
+
 export default function App() {
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      if (window.location.pathname.startsWith('/admin')) return false;
+      const isNativeOrStandalone =
+        window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        Boolean(
+          (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+        );
+      if (isNativeOrStandalone) return true;
+      return !window.sessionStorage.getItem(SPLASH_SESSION_KEY);
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    // Seamlessly hand off from native Android Capacitor SplashScreen to animated splash
+    import('@capacitor/splash-screen')
+      .then(({ SplashScreen }) => SplashScreen.hide().catch(() => {}))
+      .catch(() => {});
+
+    const onReplay = () => setShowSplash(true);
+    window.addEventListener('zarifly:replay-splash', onReplay);
+    return () => window.removeEventListener('zarifly:replay-splash', onReplay);
+  }, []);
+
+  const handleSplashComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage failures in private browsing
+    }
+    setShowSplash(false);
+  }, []);
+
   return (
     <ErrorBoundary>
+      <ZariflySplashScreen visible={showSplash} onComplete={handleSplashComplete} />
+      <OfflineIndicator />
       <BrowserRouter>
         <StoreProvider>
           <Routes>

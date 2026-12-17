@@ -24,6 +24,7 @@ import { formatINR } from '../lib/api';
 import { FOUNDER_SOCIALS } from '../lib/brandAssets';
 import { ZariflyLogo } from './ZariflyLogo';
 import { QuickViewModal } from './ProductCard';
+import { PWAInstallButton } from './PWAInstallPrompt';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const {
@@ -482,6 +483,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <p>WhatsApp: +91 9619586126</p>
                   <p>{settings.supportEmail || 'info@zarifly.com'}</p>
                 </div>
+                <PWAInstallButton
+                  variant="card"
+                  onReplaySplash={() => {
+                    setMobileMenuOpen(false);
+                    window.dispatchEvent(new CustomEvent('zarifly:replay-splash'));
+                  }}
+                />
               </div>
             </motion.aside>
           </div>
@@ -670,6 +678,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   >
                     Boutique Admin Portal
                   </Link>
+                </li>
+                <li>
+                  <PWAInstallButton
+                    variant="footer"
+                    onReplaySplash={() =>
+                      window.dispatchEvent(new CustomEvent('zarifly:replay-splash'))
+                    }
+                  />
                 </li>
               </ul>
             </div>
